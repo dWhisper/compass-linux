@@ -1,0 +1,36 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AvaloniaSpike.App"
+             xmlns:local="using:AvaloniaSpike"
+             RequestedThemeVariant="Dark">
+
+    <Application.DataTemplates>
+        <local:ViewLocator />
+    </Application.DataTemplates>
+
+    <Application.Resources>
+        <!-- Ported 1:1 from src/Resources/Themes/DarkTheme.xaml in the WPF app -->
+        <Color x:Key="LightGray">#999999</Color>
+        <Color x:Key="KindaDarkGray">#717171</Color>
+        <Color x:Key="DarkGray">#5E5E5E</Color>
+        <Color x:Key="DarkerGray">#505152</Color>
+        <Color x:Key="DarkererGray">#424242</Color>
+        <Color x:Key="DarkestGray">#242528</Color>
+        <Color x:Key="ReallyDarkGray">#171717</Color>
+        <Color x:Key="CompassJade">#16D68A</Color>
+        <Color x:Key="CompassJadeDark">#13A886</Color>
+
+        <SolidColorBrush x:Key="Layer0" Color="{StaticResource ReallyDarkGray}" />
+        <SolidColorBrush x:Key="Layer1" Color="{StaticResource DarkestGray}" />
+        <SolidColorBrush x:Key="Layer2" Color="{StaticResource DarkererGray}" />
+        <SolidColorBrush x:Key="Layer3" Color="{StaticResource DarkerGray}" />
+        <SolidColorBrush x:Key="TextColor" Color="White" />
+        <SolidColorBrush x:Key="TextMutedColor" Color="LightGray" />
+        <SolidColorBrush x:Key="AccentColor" Color="{StaticResource CompassJade}" />
+        <SolidColorBrush x:Key="AccentColorMuted" Color="{StaticResource CompassJadeDark}" />
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+    </Application.Styles>
+</Application>

@@ -1,0 +1,104 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AvaloniaSpike.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:mi="using:Material.Icons.Avalonia"
+        mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+        x:Class="AvaloniaSpike.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Background="{DynamicResource Layer1}"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="AvaloniaSpike">
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <DockPanel>
+        <!-- Top bar mock-up, matching the WPF app's custom title bar -->
+        <Grid DockPanel.Dock="Top" Background="{DynamicResource Layer2}" Height="48" ColumnDefinitions="Auto,*,Auto">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="16,0" Spacing="6" VerticalAlignment="Center">
+                <mi:MaterialIcon Kind="Compass" Foreground="{DynamicResource AccentColor}" Width="24" Height="24" />
+                <TextBlock Text="COMPASS" Foreground="{DynamicResource AccentColor}" FontWeight="Bold" FontSize="20" VerticalAlignment="Center" />
+            </StackPanel>
+            <Border Grid.Column="1" Background="{DynamicResource Layer1}" CornerRadius="4" Height="30"
+                    MaxWidth="300" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Margin="10,0" Spacing="6">
+                    <mi:MaterialIcon Kind="Search" Foreground="{DynamicResource TextMutedColor}" Width="16" Height="16" VerticalAlignment="Center" />
+                    <TextBlock Text="Search" Foreground="{DynamicResource TextMutedColor}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+            <mi:MaterialIcon Grid.Column="2" Kind="Cog" Foreground="{DynamicResource TextMutedColor}"
+                              Width="20" Height="20" Margin="0,0,16,0" VerticalAlignment="Center" />
+        </Grid>
+
+        <ScrollViewer>
+            <StackPanel Margin="20" Spacing="16">
+
+                <TextBlock Text="Card layout approximation" Foreground="{DynamicResource TextColor}" FontSize="16" FontWeight="Bold" />
+
+                <ItemsControl ItemsSource="{Binding SampleBooks}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SampleBook">
+                            <Border Background="{DynamicResource Layer2}" CornerRadius="6" Width="160" Margin="8" ClipToBounds="True">
+                                <StackPanel>
+                                    <Border Height="120" Background="{Binding CoverColor}" />
+                                    <Border Height="3" Background="{DynamicResource AccentColor}" />
+                                    <StackPanel Margin="8" Spacing="6">
+                                        <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextColor}"
+                                                   FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <ItemsControl ItemsSource="{Binding Tags}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:SampleTag">
+                                                    <Border Background="{Binding Color}" CornerRadius="10"
+                                                            Padding="8,2" Margin="0,0,4,4">
+                                                        <TextBlock Text="{Binding Name}" Foreground="White" FontSize="11" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Separator Margin="0,8" />
+                <TextBlock Text="Phase 0 functional checks" Foreground="{DynamicResource TextColor}" FontSize="16" FontWeight="Bold" />
+
+                <TextBox Text="{Binding Greeting}" HorizontalAlignment="Left" />
+
+                <Button Content="Capture Frame" Command="{Binding CaptureFrameCommand}" HorizontalAlignment="Left" />
+
+                <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource TextMutedColor}" TextWrapping="Wrap" />
+
+                <Image Source="{Binding CapturedFrame}" Width="320" Height="240"
+                       HorizontalAlignment="Left" Stretch="Uniform" />
+
+                <TextBlock Text="Drag to reorder:" Foreground="{DynamicResource TextMutedColor}" />
+                <ListBox Name="TagList" ItemsSource="{Binding Tags}" DragDrop.AllowDrop="True" MaxWidth="300" HorizontalAlignment="Left">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="8" PointerPressed="TagListItem_PointerPressed">
+                                <TextBlock Text="{Binding}" />
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+
+</Window>
