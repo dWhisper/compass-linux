@@ -1,5 +1,5 @@
 ﻿using COMPASS.Models.CodexProperties;
-using System.Windows.Media;
+using Avalonia.Media;
 
 namespace COMPASS.Models.Filters
 {

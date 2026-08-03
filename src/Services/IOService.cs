@@ -5,9 +5,7 @@ using COMPASS.Models.Enums;
 using COMPASS.Tools;
 using COMPASS.ViewModels;
 using HtmlAgilityPack;
-using Microsoft.Win32;
 using Newtonsoft.Json.Linq;
-using Ookii.Dialogs.Wpf;
 using SharpCompress.Archives;
 using SharpCompress.Archives.Zip;
 using System;
@@ -230,10 +228,9 @@ namespace COMPASS.Services
         /// <returns> the selected path, null if canceled/failed / whatever </returns>
         public static string? PickFolder()
         {
-            VistaFolderBrowserDialog openFolderDialog = new();
-            var dialogResult = openFolderDialog.ShowDialog();
-            if (dialogResult == false) return null;
-            return openFolderDialog.SelectedPath;
+            // TODO Phase 2: replace with Avalonia's StorageProvider.OpenFolderPickerAsync (needs a
+            // TopLevel/Window reference, so this becomes async - update callers accordingly).
+            return null;
         }
 
         /// <summary>
@@ -243,30 +240,17 @@ namespace COMPASS.Services
         /// <returns> Ilist with selected paths, empty list if canceled/failed / whatever </returns>
         public static bool TryPickFolders(out string[] selectedPaths)
         {
-            VistaFolderBrowserDialog openFolderDialog = new()
-            {
-                Multiselect = true,
-            };
-            var dialogResult = openFolderDialog.ShowDialog();
-            selectedPaths = openFolderDialog.SelectedPaths;
-            return dialogResult == true;
+            // TODO Phase 2: replace with Avalonia's StorageProvider.OpenFolderPickerAsync (AllowMultiple = true)
+            selectedPaths = [];
+            return false;
         }
 
         public static async Task<CodexCollection?> OpenSatchel(string? path = null)
         {
             if (path == null)
             {
-                //ask for satchel file using fileDialog
-                OpenFileDialog openFileDialog = new()
-                {
-                    Filter = Constants.SatchelExtensionFilter,
-                    CheckFileExists = true,
-                    Multiselect = false,
-                    Title = "Choose a COMPASS Satchel file to import",
-                };
-
-                if (openFileDialog.ShowDialog() != true) return null;
-                path = openFileDialog.FileName;
+                // TODO Phase 2: replace with Avalonia's StorageProvider.OpenFilePickerAsync
+                return null;
             }
 
             var windowedNotificationService = App.Container.ResolveKeyed<INotificationService>(NotificationDisplayType.Windowed);

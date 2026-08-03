@@ -1,17 +1,10 @@
 ﻿using COMPASS.Models;
 using COMPASS.Services;
-using COMPASS.Tools;
-using COMPASS.ViewModels.Import;
-using GongSolutions.Wpf.DragDrop;
 using System;
-using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Windows;
 
 namespace COMPASS.ViewModels.Layouts
 {
-    public abstract class LayoutViewModel : ViewModelBase, IDropTarget
+    public abstract class LayoutViewModel : ViewModelBase
     {
         public enum Layout
         {
@@ -57,71 +50,8 @@ namespace COMPASS.ViewModels.Layouts
         public Layout LayoutType { get; init; }
         #endregion
 
-        public void DragOver(IDropInfo dropInfo)
-        {
-            if (dropInfo.Data is DataObject)
-            {
-                dropInfo.DropTargetAdorner = DropTargetAdorners.Highlight;
-                dropInfo.Effects = DragDropEffects.Copy;
-            }
-            else
-            {
-                dropInfo.NotHandled = true;
-            }
-        }
-
-        public async void Drop(IDropInfo dropInfo)
-        {
-            if (dropInfo.Data is DataObject data)
-            {
-                try
-                {
-                    var paths = data.GetFileDropList();
-
-                    if (paths == null || paths.Count == 0)
-                    {
-                        Logger.Warn("No file paths found in drag-drop data");
-                        return;
-                    }
-
-                    var folders = paths.Cast<string>().Where(path => File.GetAttributes(path).HasFlag(FileAttributes.Directory)).ToList();
-                    var files = paths.Cast<string>().Where(path => !File.GetAttributes(path).HasFlag(FileAttributes.Directory)).ToList();
-
-                    //check for folder import
-                    if (folders.Any())
-                    {
-                        ImportFolderViewModel folderImportVM = new(manuallyTriggered: true)
-                        {
-                            RecursiveDirectories = folders,
-                            Files = files
-                        };
-                        await folderImportVM.Import();
-                    }
-                    //If no files or folders, to nothing
-                    else if (!files.Any())
-                    {
-                        return;
-                    }
-                    //Check if its a cmpss file, do import if so
-                    else if (files.Count == 1 && files.First().EndsWith(Constants.SatchelExtension))
-                    {
-                        await MainViewModel.CollectionVM.ImportSatchelAsync(files.First());
-                    }
-                    //If none of the above, just import the files
-                    else
-                    {
-                        await ImportViewModel.ImportFilesAsync(files);
-                    }
-                }
-                catch (COMException ex)
-                {
-                    Logger.Error($"COM error accessing drag-drop data during Drop", ex);
-                }
-                catch (Exception ex)
-                {
-                    Logger.Error($"Unexpected error during drag-drop operation", ex);
-                }
-            }
-        }
+        // TODO Phase 3: OS-level file drag-drop (importing files/folders dropped onto the app) was
+        // implemented here via GongSolutions.Wpf.DragDrop's IDropTarget. Re-implement using
+        // Avalonia's DragDrop API (validated in the Phase 0 spike) once Views are ported.
     }
 }

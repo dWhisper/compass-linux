@@ -10,7 +10,6 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.ExceptionServices;
-using System.Windows;
 
 namespace COMPASS.Tools
 {
@@ -18,13 +17,10 @@ namespace COMPASS.Tools
     {
         public static void Init()
         {
-            log4net.GlobalContext.Properties["CompassDataPath"] = SettingsViewModel.CompassDataPath;
+            log4net.GlobalContext.Properties["CompassDataPath"] = EnvironmentVarsService.CompassDataPath;
             log4net.Config.XmlConfigurator.Configure(new FileInfo("log4net.config"));
             FileLog = log4net.LogManager.GetLogger(nameof(Logger));
-            if (Application.Current is not null)
-            {
-                Application.Current.DispatcherUnhandledException += LogUnhandledException;
-            }
+            AppDomain.CurrentDomain.UnhandledException += LogUnhandledException;
             Info($"Launching Compass v{Reflection.Version}");
         }
 
@@ -60,42 +56,16 @@ namespace COMPASS.Tools
             FileLog?.Error(message, ex);
         }
 
-        private static void LogUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+        private static void LogUnhandledException(object sender, UnhandledExceptionEventArgs e)
         {
-            FileLog?.Fatal(e.Exception.ToString(), e.Exception);
-
-            //prompt user to submit logs and open an issue
-            string message = $"An unexpected error ocurred.\n" +
-                $"{e.Exception.Message}" +
-                $"You can help improve COMPASS by opening an issue on {Constants.RepoURL} with the error message. \n" +
-                $"Please include the log file located at {SettingsViewModel.CompassDataPath}\\logs.";
-
-            Notification crashNotification = new($"COMPASS ran into a critical error.", message, Severity.Error);
-            string restartOption = "Restart COMPASS.";
-            string submitOption = "Submit an anonymous crash report.";
-            crashNotification.Options.Add(new(restartOption, true));
-            crashNotification.Options.Add(new(submitOption, true));
-
-            App.Container.ResolveKeyed<INotificationService>(NotificationDisplayType.Windowed).Show(crashNotification);
-
-            if (crashNotification.IsOptionSelected(submitOption))
+            // TODO Phase 3: WPF's DispatcherUnhandledException let the app show a recoverable crash
+            // dialog (submit report / restart) and keep running. AppDomain.UnhandledException fires
+            // right before the process terminates with no way to cancel that, so for now this just
+            // logs fatally. Revisit once there's an Avalonia notification window to show the dialog.
+            if (e.ExceptionObject is Exception ex)
             {
-                var report = new CrashReport(e.Exception);
-                var result = new ApiClientService().PostAsync(report, "submit/crash").Result;
-                Info(result.ToString());
+                FileLog?.Fatal(ex.ToString(), ex);
             }
-
-            e.Handled = true;
-
-            //Restart
-            if (crashNotification.IsOptionSelected(restartOption))
-            {
-                var currentExecutablePath = Environment.ProcessPath;
-                var args = Environment.GetCommandLineArgs();
-                if (currentExecutablePath != null) Process.Start(currentExecutablePath, args);
-            }
-
-            Environment.Exit(1);
         }
 
         public static void LogUnhandledException(object? sender, FirstChanceExceptionEventArgs e)

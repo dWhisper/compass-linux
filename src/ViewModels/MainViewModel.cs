@@ -1,18 +1,14 @@
-﻿using AutoUpdaterDotNET;
+﻿using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using COMPASS.Models;
 using COMPASS.Services;
 using COMPASS.Tools;
 using COMPASS.ViewModels.Layouts;
-using COMPASS.Windows;
-using ImageMagick;
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Threading;
 
 namespace COMPASS.ViewModels
 {
@@ -29,11 +25,12 @@ namespace COMPASS.ViewModels
             _currentLayout = LayoutViewModel.GetLayout();
             LeftDockVM = new(this);
             CodexInfoVM = new(this);
-            SettingsViewModel.GetInstance().MVM = this;
+            // TODO Phase 2/3: re-wire SettingsViewModel once it's ported off WPF
 
             //Update stuff
             WebDriverService.InitWebdriver();
-            InitAutoUpdates();
+            // TODO Phase 2: auto-update is Windows-only (AutoUpdater.NET); Linux uses Flatpak/Flathub,
+            // macOS needs a separate update mechanism. InitAutoUpdates() is parked until then.
 
             //Start timer that periodically checks if there is an internet connection
             InitConnectionTimer();
@@ -58,46 +55,9 @@ namespace COMPASS.ViewModels
             }
         }
 
-        private void InitAutoUpdates()
-        {
-            //Set URL of xml file
-            AutoUpdater.AppCastURL = Constants.AutoUpdateXMLPath;
-            //Disable skip
-            AutoUpdater.ShowSkipButton = false;
-            //Set Icon
-            string? runningExePath = Process.GetCurrentProcess().MainModule?.FileName;
-            if (!String.IsNullOrWhiteSpace(runningExePath))
-            {
-                try
-                {
-                    AutoUpdater.Icon = System.Drawing.Icon.ExtractAssociatedIcon(runningExePath)?.ToBitmap();
-                }
-                catch (Exception ex)
-                {
-                    // This has failed once because of missing dlls, not that important anyway so just log an error
-                    Logger.Error("Could not extract application icon for auto-updater", ex);
-                }
-            }
-#if DEBUG
-            //AutoUpdater.InstalledVersion = new("0.2.0"); //for testing only
-#endif
-            //set remind later time so users can go back to the app in one click
-            AutoUpdater.LetUserSelectRemindLater = false;
-            AutoUpdater.RemindLaterTimeSpan = RemindLaterFormat.Days;
-            AutoUpdater.RemindLaterAt = 1;
-            //Set download directory
-            AutoUpdater.DownloadPath = Constants.InstallersPath;
-            //check updates every 4 hours
-            DispatcherTimer timer = new() { Interval = TimeSpan.FromHours(4) };
-            timer.Tick += delegate
-            {
-                AutoUpdater.Mandatory = false;
-                AutoUpdater.Start();
-            };
-            timer.Start();
-            //check at startup
-            AutoUpdater.Start();
-        }
+        // TODO Phase 2: Windows-only (AutoUpdater.NET). Linux uses Flatpak/Flathub for updates;
+        // macOS needs its own mechanism. Parked here, not called, until that's designed.
+        // private void InitAutoUpdates() { ... }
 
         private void InitConnectionTimer()
         {
@@ -152,19 +112,17 @@ namespace COMPASS.ViewModels
         #region Commands and Methods
 
         //Open settings
+        // TODO Phase 3: re-wire once SettingsWindow/SettingsViewModel are ported to Avalonia
         private RelayCommand<string>? _openSettingsCommand;
         public RelayCommand<string> OpenSettingsCommand => _openSettingsCommand ??= new(OpenSettings);
         public void OpenSettings(string? tab = "")
         {
-            var settingsWindow = new SettingsWindow(SettingsViewModel.GetInstance(), tab ?? "")
-            {
-                Owner = Application.Current.MainWindow
-            };
-            settingsWindow.Show();
         }
 
         //check updates
-        public RelayCommand CheckForUpdatesCommand => SettingsViewModel.GetInstance().CheckForUpdatesCommand;
+        // TODO Phase 3: re-wire once SettingsViewModel is ported to Avalonia
+        private RelayCommand? _checkForUpdatesCommand;
+        public RelayCommand CheckForUpdatesCommand => _checkForUpdatesCommand ??= new(() => { });
 
         private RelayCommand? _navigateToLinkTree;
         public RelayCommand NavigateToLinkTree => _navigateToLinkTree ??= new(()

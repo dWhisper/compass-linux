@@ -1,0 +1,56 @@
+name: avalonia migration - cross-platform build
+
+permissions:
+  contents: read
+  actions: read
+
+# Phase 1 (Avalonia migration) CI: builds src/COMPASS.csproj on Linux, macOS, and Windows.
+# Scoped to the avalonia-migration branch and src/COMPASS.csproj only - Tests.csproj still
+# targets net9.0-windows7.0 and references WPF-only types parked during this migration, so
+# it isn't built here yet.
+on:
+  push:
+    branches: [ avalonia-migration ]
+    paths:
+    - 'src/**.cs'
+    - 'src/**.csproj'
+    - 'src/**.axaml'
+  pull_request:
+    branches: [ avalonia-migration ]
+    paths:
+    - 'src/**.cs'
+    - 'src/**.csproj'
+    - 'src/**.axaml'
+
+env:
+  DOTNET_VERSION: '10.0.x'
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: macos-latest
+            rid: osx-arm64
+          - os: windows-latest
+            rid: win-x64
+
+    name: build (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Restore
+      run: dotnet restore src/COMPASS.csproj -r ${{ matrix.rid }}
+
+    - name: Build
+      run: dotnet build src/COMPASS.csproj --configuration Release --no-restore -r ${{ matrix.rid }} --self-contained

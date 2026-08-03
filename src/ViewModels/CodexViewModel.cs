@@ -8,8 +8,6 @@ using COMPASS.Models.XmlDtos;
 using COMPASS.Services;
 using COMPASS.Tools;
 using COMPASS.ViewModels.Sources;
-using COMPASS.Windows;
-using GongSolutions.Wpf.DragDrop;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -17,13 +15,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
 
 namespace COMPASS.ViewModels
 {
-    public class CodexViewModel : ViewModelBase, IDropTarget
+    public class CodexViewModel : ViewModelBase
     {
         #region Open Codex
 
@@ -58,12 +53,8 @@ namespace COMPASS.ViewModels
             catch (Exception ex)
             {
                 Logger.Warn($"Failed to open {toOpen.Sources.Path}", ex);
-
-                FileNotFoundWindow fileNotFoundWindow = new(new(toOpen))
-                {
-                    Owner = Application.Current.MainWindow
-                };
-                return fileNotFoundWindow.ShowDialog() ?? false;
+                // TODO Phase 3: show FileNotFoundWindow (WPF) once ported to Avalonia
+                return false;
             }
         }
         public static bool CanOpenCodexLocally(Codex? toOpen)
@@ -135,15 +126,12 @@ namespace COMPASS.ViewModels
 
         #region Edit Codex
 
-        //Edit File
+        // TODO Phase 3: EditCodex/EditCodices show CodexEditWindow/CodexBulkEditWindow (WPF).
+        // Re-wire once those are ported to Avalonia.
         private RelayCommand<Codex>? _editCodexCommand;
         public RelayCommand<Codex> EditCodexCommand => _editCodexCommand ??= new(EditCodex);
         public static void EditCodex(Codex? toEdit)
         {
-            if (toEdit is null) return;
-            CodexEditWindow editWindow = new(new CodexEditViewModel(toEdit));
-            editWindow.ShowDialog();
-            editWindow.Topmost = true;
         }
 
         //Edit Multiple files
@@ -151,18 +139,6 @@ namespace COMPASS.ViewModels
         public RelayCommand<IList> EditCodicesCommand => _editCodicesCommand ??= new(EditCodices);
         public static void EditCodices(IList? toEdit)
         {
-            List<Codex>? toEditList = toEdit?.Cast<Codex>().ToList();
-            if (!toEditList.SafeAny()) return;
-
-            if (toEditList.Count == 1)
-            {
-                EditCodex(toEditList.First());
-                return;
-            }
-
-            CodexBulkEditWindow window = new(new CodexBulkEditViewModel(toEditList));
-            window.ShowDialog();
-            window.Topmost = true;
         }
 
         #endregion
@@ -399,8 +375,7 @@ namespace COMPASS.ViewModels
 
             if (chooseMetaDataVM.CodicesWithChoices.Any())
             {
-                ChooseMetaDataWindow window = new(chooseMetaDataVM);
-                window.Show();
+                // TODO Phase 3: show ChooseMetaDataWindow (WPF) once ported to Avalonia
             }
 
             MainViewModel.CollectionVM.FilterVM.PopulateMetaDataCollections();
@@ -514,86 +489,15 @@ namespace COMPASS.ViewModels
         private static async Task GetCoverBulk(IList? codices) =>
             await CoverService.GetCover(codices?.Cast<Codex>().ToList() ?? new());
 
-        public static void DataGridHandleKeyDown(object sender, KeyEventArgs e)
-            => HandleKeyDownOnCodex(((DataGrid)sender).SelectedItems, e);
-        public static void ListBoxHandleKeyDown(object sender, KeyEventArgs e)
-            => HandleKeyDownOnCodex(((ListBox)sender).SelectedItems, e);
-        public static void HandleKeyDownOnCodex(IList selectedItems, KeyEventArgs e)
-        {
-            List<Codex> codices = selectedItems.Cast<Codex>().ToList();
-            int count = selectedItems.Count;
-            if (count > 0)
-            {
-                switch (e.Key)
-                {
-                    case Key.Delete:
-                        if (Keyboard.Modifiers == ModifierKeys.Alt)
-                        {
-                            //Alt + Delete
-                            BanishCodices(codices);
-                        }
-                        else
-                        {
-                            //Delete
-                            DeleteCodices(codices);
-                        }
-                        e.Handled = true;
-                        break;
-                    case Key.Enter:
-                        OpenSelectedCodices(codices);
-                        e.Handled = true;
-                        break;
-                    case Key.E:
-                        if (Keyboard.Modifiers == ModifierKeys.Control)
-                        {
-                            //CTRL + E
-                            EditCodices(codices);
-                            e.Handled = true;
-                        }
-                        break;
-                    case Key.F:
-                        if (Keyboard.Modifiers == ModifierKeys.Control)
-                        {
-                            //CTRL + F
-                            FavoriteCodices(codices);
-                            e.Handled = true;
-                        }
-                        break;
-                }
-            }
-        }
+        // TODO Phase 3: keyboard shortcuts (Delete, Alt+Delete, Enter, Ctrl+E, Ctrl+F, ...) on the
+        // codex list were wired here via WPF's KeyEventArgs/Key/Keyboard.Modifiers, dispatching to
+        // BanishCodices/DeleteCodices/OpenSelectedCodices/EditCodices/FavoriteCodices (all still
+        // intact above). Re-wire using Avalonia.Input.KeyEventArgs/Key/KeyModifiers once the View
+        // is ported.
 
-        #region Drag & Drop
-        void IDropTarget.DragOver(IDropInfo dropInfo)
-        {
-            if ((dropInfo.Data is TreeViewNode node && !node.Tag.IsGroup)
-                || dropInfo.Data is Tag { IsGroup: false })
-            {
-                dropInfo.DropTargetAdorner = DropTargetAdorners.Highlight;
-                dropInfo.Effects = DragDropEffects.Copy;
-            }
-        }
-
-        void IDropTarget.Drop(IDropInfo dropInfo)
-        {
-            Codex targetCodex = (Codex)dropInfo.TargetItem;
-            if (targetCodex is null) return;
-
-            Tag? toAdd = dropInfo.Data switch
-            {
-                TreeViewNode node => node.Tag,
-                Tag tag => tag,
-                _ => null
-            };
-
-            if (toAdd is null) return;
-
-            if (!targetCodex.Tags.Contains(toAdd))
-            {
-                targetCodex.Tags.Add(toAdd);
-                MainViewModel.CollectionVM.FilterVM.ReFilter();
-            }
-        }
-        #endregion
+        // TODO Phase 3: dropping a tag onto a codex card was implemented here via
+        // GongSolutions.Wpf.DragDrop's IDropTarget. Re-implement using Avalonia's DragDrop API
+        // (validated in the Phase 0 spike): on drop, targetCodex.Tags.Add(toAdd) then
+        // MainViewModel.CollectionVM.FilterVM.ReFilter().
     }
 }

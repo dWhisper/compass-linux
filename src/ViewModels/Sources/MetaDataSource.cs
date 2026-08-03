@@ -1,6 +1,6 @@
 ﻿using COMPASS.Models;
 using System;
-using System.Windows.Media;
+using Avalonia.Media;
 
 namespace COMPASS.ViewModels.Sources
 {

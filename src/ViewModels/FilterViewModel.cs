@@ -4,19 +4,15 @@ using COMPASS.Models.CodexProperties;
 using COMPASS.Models.Filters;
 using COMPASS.Services;
 using COMPASS.Tools;
-using GongSolutions.Wpf.DragDrop;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
-using System.Windows;
-using System.Windows.Data;
-using System.Windows.Input;
 
 namespace COMPASS.ViewModels
 {
-    public class FilterViewModel : ViewModelBase, IDropTarget
+    public class FilterViewModel : ViewModelBase
     {
         public FilterViewModel(ObservableCollection<Codex> allCodices)
         {
@@ -352,10 +348,9 @@ namespace COMPASS.ViewModels
         public void AddFilter(Filter? filter, bool include = true)
         {
             if (filter is null) return;
-            if (Keyboard.Modifiers == ModifierKeys.Alt)
-            {
-                include = false;
-            }
+            // TODO Phase 3: this used WPF's static Keyboard.Modifiers to flip include/exclude when
+            // Alt is held. Avalonia has no global modifier-state query; the View should pass the
+            // current KeyModifiers in from its input event instead.
 
             ObservableCollection<Filter> target = include ? IncludedFilters : ExcludedFilters;
             ObservableCollection<Filter> other = !include ? IncludedFilters : ExcludedFilters;
@@ -493,12 +488,24 @@ namespace COMPASS.ViewModels
         }
         //------------------------------------//
 
+        // TODO Phase 3: was WPF's CollectionViewSource.GetDefaultView(...).SortDescriptions, which
+        // sorts live without touching the underlying collection. This does an in-place reflection
+        // sort instead; revisit if live-view sorting is needed once the View is ported.
         private void ApplySorting()
         {
-            var sortDescr = CollectionViewSource.GetDefaultView(FilteredCodices).SortDescriptions;
-            sortDescr.Clear();
-            if (string.IsNullOrEmpty(SortProperty)) return;
-            sortDescr.Add(new SortDescription(SortProperty, SortDirection));
+            if (FilteredCodices is null || string.IsNullOrEmpty(SortProperty)) return;
+
+            var property = typeof(Codex).GetProperty(SortProperty);
+            if (property is null) return;
+
+            var sorted = SortDirection == ListSortDirection.Ascending
+                ? FilteredCodices.OrderBy(c => property.GetValue(c)).ToList()
+                : FilteredCodices.OrderByDescending(c => property.GetValue(c)).ToList();
+
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                FilteredCodices.Move(FilteredCodices.IndexOf(sorted[i]), i);
+            }
         }
         private void ApplyFilters(bool force = false)
         {
@@ -552,52 +559,9 @@ namespace COMPASS.ViewModels
 
         #endregion
 
-        #region Drag Drop Handlers
-        //Drop on Treeview Behaviour
-        void IDropTarget.DragOver(IDropInfo dropInfo)
-        {
-            //Tree to Filter Box
-            switch (dropInfo.Data)
-            {
-                //Move From Treeview
-                case TreeViewNode draggedTvnTreeViewNode:
-                    if (!draggedTvnTreeViewNode.Tag.IsGroup)
-                    {
-                        dropInfo.DropTargetAdorner = DropTargetAdorners.Insert;
-                        dropInfo.Effects = DragDropEffects.Copy;
-                    }
-                    break;
-                //Move Filter included/excluded
-                case Filter:
-                //Do filter specific stuff here if needed
-                //Move Tag between included/excluded
-                case Tag:
-                    dropInfo.DropTargetAdorner = DropTargetAdorners.Insert;
-                    dropInfo.Effects = DragDropEffects.Move;
-                    break;
-            }
-        }
-
-        void IDropTarget.Drop(IDropInfo dropInfo)
-        {
-            //Included filter Listbox has extra empty collection to tell them apart
-            bool toIncluded = ((CompositeCollection)dropInfo.TargetCollection).Count > 1;
-
-            switch (dropInfo.Data)
-            {
-                //Tree to Filter Box
-                case TreeViewNode draggedTreeViewNode:
-                    AddFilter(new TagFilter(draggedTreeViewNode.Tag), toIncluded);
-                    break;
-                //Between include and exclude
-                case Filter draggedFilter:
-                    AddFilter(draggedFilter, toIncluded);
-                    break;
-                case Tag draggedTag:
-                    AddFilter(new TagFilter(draggedTag), toIncluded);
-                    break;
-            }
-        }
-        #endregion
+        // TODO Phase 3: drag-and-drop (tree -> filter box, tag/filter reordering between
+        // include/exclude) was implemented here via GongSolutions.Wpf.DragDrop's IDropTarget.
+        // Re-implement using Avalonia's DragDrop API (validated in the Phase 0 spike), calling
+        // AddFilter(...) from the new View-level drop handlers.
     }
 }

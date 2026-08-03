@@ -1,0 +1,14 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="COMPASS.Views.MainWindow"
+        Background="{DynamicResource Layer1}"
+        Title="COMPASS"
+        Width="900" Height="600">
+
+    <StackPanel Margin="20" Spacing="8">
+        <TextBlock Text="COMPASS" Foreground="{DynamicResource AccentColor}" FontSize="28" FontWeight="Bold" />
+        <TextBlock Text="Phase 1 foundation shell - Avalonia app lifecycle, Autofac container and data directory bootstrap are wired up. The real UI (Views/Windows) is ported in later phases."
+                   Foreground="{DynamicResource TextMutedColor}" TextWrapping="Wrap" MaxWidth="600" />
+    </StackPanel>
+
+</Window>

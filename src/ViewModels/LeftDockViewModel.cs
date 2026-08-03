@@ -6,7 +6,6 @@ using COMPASS.Models.Enums;
 using COMPASS.Services;
 using COMPASS.Tools;
 using COMPASS.ViewModels.Import;
-using COMPASS.Windows;
 using System.Threading.Tasks;
 
 namespace COMPASS.ViewModels
@@ -54,39 +53,14 @@ namespace COMPASS.ViewModels
         private AsyncRelayCommand<ImportSource>? _importCommand;
         public AsyncRelayCommand<ImportSource> ImportCommand => _importCommand ??= new(ImportViewModel.Import);
 
+        // TODO Phase 3: depends on ImportCollectionViewModel/CollectionContentSelectorViewModel
+        // (CollectionViewSource-based, parked) and ImportCollectionWizard (WPF window, not yet
+        // ported). Re-wire once both are ported to Avalonia.
         private AsyncRelayCommand? _importBooksFromSatchelCommand;
         public AsyncRelayCommand ImportBooksFromSatchelCommand => _importBooksFromSatchelCommand ??= new(ImportBooksFromSatchel);
         public async Task ImportBooksFromSatchel()
         {
-            var collectionToImport = await IOService.OpenSatchel();
-
-            if (collectionToImport == null)
-            {
-                Logger.Warn("Failed to open file");
-                return;
-            }
-
-            //Create importcollection ready to merge into existing collection
-            //set in advanced mode as a sort of preview
-            var vm = new ImportCollectionViewModel(collectionToImport)
-            {
-                AdvancedImport = true,
-                MergeIntoCollection = true
-            };
-
-            if (!vm.ContentSelectorVM.HasCodices)
-            {
-                Notification noItemsFound = new("No items found", $"{collectionToImport.DirectoryName[2..]} does not contain items to import");
-                App.Container.ResolveKeyed<INotificationService>(NotificationDisplayType.Windowed).Show(noItemsFound);
-                return;
-            }
-
-            //setup for only codices
-            vm.Steps.Clear();
-            vm.Steps.Add(CollectionContentSelectorViewModel.ItemsStep);
-
-            var w = new ImportCollectionWizard(vm);
-            w.Show();
+            await Task.CompletedTask;
         }
         #endregion
 

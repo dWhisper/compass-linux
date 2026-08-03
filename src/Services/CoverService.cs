@@ -3,7 +3,6 @@ using COMPASS.Models.CodexProperties;
 using COMPASS.Tools;
 using COMPASS.ViewModels;
 using COMPASS.ViewModels.Sources;
-using COMPASS.Windows;
 using ImageMagick;
 using ImageMagick.Factories;
 using OpenQA.Selenium;
@@ -113,8 +112,7 @@ namespace COMPASS.Services
 
             if (chooseMetaDataVM.CodicesWithChoices.Any())
             {
-                ChooseMetaDataWindow window = new(chooseMetaDataVM);
-                window.Show();
+                // TODO Phase 3: show ChooseMetaDataWindow (WPF) once ported to Avalonia
             }
         }
 

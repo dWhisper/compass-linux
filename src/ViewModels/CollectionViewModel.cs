@@ -6,7 +6,6 @@ using COMPASS.Models.Enums;
 using COMPASS.Services;
 using COMPASS.Tools;
 using COMPASS.ViewModels.Import;
-using COMPASS.Windows;
 using Microsoft.Win32;
 using SharpCompress.Archives;
 using SharpCompress.Archives.Zip;
@@ -396,40 +395,20 @@ namespace COMPASS.ViewModels
             }
         }
 
-        //Export Collection
+        // TODO Phase 3: Export/ExportTags/ImportSatchelAsync depend on ExportCollectionViewModel/
+        // ImportCollectionViewModel (CollectionViewSource-based, parked) and their WPF wizard
+        // windows, plus Microsoft.Win32's SaveFileDialog. Re-wire once those are ported to Avalonia
+        // and IOService gets an Avalonia StorageProvider-based save-file picker.
         private RelayCommand? _exportCommand;
         public RelayCommand ExportCommand => _exportCommand ??= new(Export);
         public void Export()
         {
-            //open wizard
-            ExportCollectionViewModel exportCollectionVM = new(CurrentCollection);
-            ExportCollectionWizard wizard = new(exportCollectionVM);
-            wizard.Show();
         }
 
         private RelayCommand? _exportTagsCommand;
         public RelayCommand ExportTagsCommand => _exportTagsCommand ??= new(ExportTags);
         public void ExportTags()
         {
-            SaveFileDialog saveFileDialog = new()
-            {
-                Filter = Constants.SatchelExtensionFilter,
-                FileName = $"{CurrentCollection.DirectoryName}_Tags",
-                DefaultExt = Constants.SatchelExtension
-            };
-
-            if (saveFileDialog.ShowDialog() != true) return;
-
-            //make sure to save first
-            CurrentCollection.SaveTags();
-
-            string targetPath = saveFileDialog.FileName;
-            using var archive = ZipArchive.Create();
-            archive.AddEntry(Constants.TagsFileName, CurrentCollection.TagsDataFilePath);
-
-            //Export
-            archive.SaveTo(targetPath, CompressionType.None);
-            Logger.Info($"Exported Tags from {CurrentCollection.DirectoryName} to {targetPath}");
         }
 
         //Import Collection
@@ -446,11 +425,6 @@ namespace COMPASS.ViewModels
                 Logger.Warn("Failed to open file");
                 return;
             }
-
-            //open wizard
-            ImportCollectionViewModel importCollectionVM = new(collectionToImport);
-            ImportCollectionWizard wizard = new(importCollectionVM);
-            wizard.Show();
         }
 
         //Merge Collection into another

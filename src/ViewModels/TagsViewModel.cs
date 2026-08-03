@@ -7,8 +7,6 @@ using COMPASS.Models.Filters;
 using COMPASS.Services;
 using COMPASS.Tools;
 using COMPASS.ViewModels.Import;
-using COMPASS.Windows;
-using GongSolutions.Wpf.DragDrop;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -16,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace COMPASS.ViewModels
 {
-    public class TagsViewModel : ViewModelBase, IDropTarget, IDealsWithTabControl
+    public class TagsViewModel : ViewModelBase, IDealsWithTabControl
     {
         public TagsViewModel(CodexCollection codexCollection, FilterViewModel filterVM)
         {
@@ -141,13 +139,11 @@ namespace COMPASS.ViewModels
             _filterVM.AddFilter(new TagFilter(tag), include);
         }
 
+        // TODO Phase 3: show ImportTagsWindow (WPF) once ported to Avalonia
         private RelayCommand? _importTagsFromOtherCollectionsCommand;
         public RelayCommand ImportTagsFromOtherCollectionsCommand => _importTagsFromOtherCollectionsCommand ??= new(ImportTagsFromOtherCollections);
         public void ImportTagsFromOtherCollections()
         {
-            var importVM = new ImportTagsViewModel(MainViewModel.CollectionVM.AllCodexCollections.ToList());
-            var w = new ImportTagsWindow(importVM);
-            w.Show();
         }
 
         private AsyncRelayCommand? _importTagsFromSatchelCommand;
@@ -170,52 +166,20 @@ namespace COMPASS.ViewModels
                 App.Container.ResolveKeyed<INotificationService>(NotificationDisplayType.Windowed).Show(noTagsFound);
                 return;
             }
-
-            var w = new ImportTagsWindow(importVM);
-            w.Show();
         }
 
         private RelayCommand? _exportTagsCommand;
         public RelayCommand ExportTagsCommand => _exportTagsCommand ??= new(ExportTags);
+        // TODO Phase 3: depends on ExportCollectionViewModel/CollectionContentSelectorViewModel
+        // (CollectionViewSource-based, parked) and ExportCollectionWizard (WPF window, not yet
+        // ported). Re-wire once both are ported to Avalonia.
         public void ExportTags()
         {
-            var vm = new ExportCollectionViewModel
-            {
-                //configure export vm for tags only
-                AdvancedExport = true
-            };
-
-            vm.Steps.Clear();
-            vm.Steps.Add(CollectionContentSelectorViewModel.TagsStep);
-            foreach (var codex in vm.ContentSelectorVM.SelectableCodices)
-            {
-                codex.Selected = false;
-            }
-
-            var w = new ExportCollectionWizard(vm);
-            w.Show();
         }
 
-        #region Drag & Drop Tags Treeview
-        //Drop on Treeview Behaviour
-        void IDropTarget.DragOver(IDropInfo dropInfo) => DragDrop.DefaultDropHandler.DragOver(dropInfo);
-        void IDropTarget.Drop(IDropInfo dropInfo)
-        {
-            DragDrop.DefaultDropHandler.Drop(dropInfo);
-            // Drag & Drop will modify the Collection of Treeview nodes that the treeview is bound to
-            // We need to convert that back to the collection of Tags so that the changes are saved
-            var newRootTags = TreeViewSource.Select(node => node.ToTag()).ToList();
-
-            foreach (Tag t in newRootTags)
-            {
-                t.Parent = null;
-            }
-
-            // Cannot do TreeRoot = ExtractTagsFromTreeViewSource(TreeViewSource); because that changes ref of TreeRoot
-            _codexCollection.RootTags.Clear();
-            _codexCollection.RootTags.AddRange(newRootTags);
-        }
-        #endregion
+        // TODO Phase 3: tag-tree drag-and-drop reordering was implemented here via
+        // GongSolutions.Wpf.DragDrop's IDropTarget. Re-implement using Avalonia's DragDrop API
+        // (validated in the Phase 0 spike), converting TreeViewSource back to Tags as before.
 
         #region Tag Context Menu
         private RelayCommand? _createChildCommand;
@@ -229,9 +193,7 @@ namespace COMPASS.ViewModels
                     Parent = ContextTag,
                     SerializableBackgroundColor = null,
                 };
-                TagPropWindow tpw = new(new TagEditViewModel(newTag, true));
-                tpw.ShowDialog();
-                tpw.Topmost = true;
+                // TODO Phase 3: show TagPropWindow (WPF) once ported to Avalonia
             }
         }
 
@@ -273,9 +235,7 @@ namespace COMPASS.ViewModels
         {
             if (ContextTag is not null)
             {
-                TagPropWindow tpw = new(new TagEditViewModel(ContextTag, false));
-                tpw.ShowDialog();
-                tpw.Topmost = true;
+                // TODO Phase 3: show TagPropWindow (WPF) once ported to Avalonia
             }
         }
 

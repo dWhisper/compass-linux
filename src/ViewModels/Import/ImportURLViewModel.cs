@@ -3,10 +3,8 @@ using COMPASS.Models;
 using COMPASS.Models.Enums;
 using COMPASS.Services;
 using COMPASS.Tools;
-using COMPASS.Windows;
 using System;
 using System.Threading.Tasks;
-using System.Windows;
 
 namespace COMPASS.ViewModels.Import
 {
@@ -43,7 +41,8 @@ namespace COMPASS.ViewModels.Import
             }
         }
 
-        public ImportURLWindow? Window;
+        // TODO Phase 3: was a reference to the WPF ImportURLWindow hosting this ViewModel, used to
+        // close itself on submit. Re-wire once that Window is ported to Avalonia.
 
         private readonly ImportSource _importSource;
 
@@ -85,41 +84,22 @@ namespace COMPASS.ViewModels.Import
                 ImportError = "You need to be connected to the internet to import an online source.";
                 return;
             }
-            Window?.Close();
-
             var progressVM = ProgressViewModel.GetInstance();
             progressVM.Log.Clear();
             progressVM.ResetCounter();
             progressVM.TotalAmount = 1;
 
-            ProgressWindow progressWindow = new(3)
-            {
-                Owner = Application.Current.MainWindow
-            };
-            progressWindow.Show();
-
+            // TODO Phase 3: close the hosting window, show ProgressWindow, and show
+            // CodexEditWindow (if ShowEditWhenDone) once those are ported to Avalonia.
             Codex newCodex = await ImportURLAsync();
-
-            if (ShowEditWhenDone)
-            {
-                CodexEditWindow editWindow = new(new CodexEditViewModel(newCodex))
-                {
-                    Topmost = true,
-                    Owner = Application.Current.MainWindow
-                };
-                editWindow.ShowDialog();
-            }
         }
 
         private RelayCommand? _openBarcodeScannerCommand;
         public RelayCommand OpenBarcodeScannerCommand => _openBarcodeScannerCommand ??= new(OpenBarcodeScanner);
         private void OpenBarcodeScanner()
         {
-            BarcodeScanWindow bcScanWindow = new();
-            if (bcScanWindow.ShowDialog() == true)
-            {
-                InputURL = bcScanWindow.DecodedString;
-            }
+            // TODO Phase 3: show BarcodeScanWindow (WPF, backed by the OpenCvSharp4/ZXing pipeline
+            // validated in the Phase 0 spike) once ported to Avalonia.
         }
 
         public async Task<Codex> ImportURLAsync()

@@ -2,11 +2,9 @@
 using COMPASS.Models;
 using COMPASS.Services;
 using COMPASS.Tools;
-using Microsoft.Win32;
 using System;
 using System.IO;
 using System.Linq;
-using System.Media;
 
 namespace COMPASS.ViewModels
 {
@@ -15,7 +13,8 @@ namespace COMPASS.ViewModels
         public FileNotFoundViewModel(Codex codex)
         {
             _codex = codex;
-            SystemSounds.Exclamation.Play();
+            // TODO Phase 3: WPF played a system exclamation sound here (Windows-only anyway);
+            // pick a cross-platform notification cue if desired once the View is ported.
         }
 
         private Codex _codex;
@@ -24,20 +23,18 @@ namespace COMPASS.ViewModels
         public RelayCommand FindFileCommand => _findFileCommand ??= new(FindFile);
         public void FindFile()
         {
-            OpenFileDialog openFileDialog = new()
-            {
-                AddExtension = false,
-            };
+            // TODO Phase 2: replace with Avalonia's StorageProvider.OpenFilePickerAsync
+            string? newFilePath = null;
 
-            if (openFileDialog.ShowDialog() == true)
+            if (newFilePath is not null)
             {
                 //find the replaced parh of the path
                 string oldPath = _codex.Sources.Path;
-                string newPath = openFileDialog.FileName;
+                string newPath = newFilePath;
                 var (toReplace, replaceWith) = IOService.GetDifferingRoot(oldPath, newPath);
 
                 //fix the path of this codex
-                _codex.Sources.Path = openFileDialog.FileName;
+                _codex.Sources.Path = newFilePath;
                 int fixedRefs = 1;
 
                 //try to fix the path of all codices

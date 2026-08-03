@@ -4,13 +4,11 @@ using COMPASS.Models;
 using COMPASS.Models.Enums;
 using COMPASS.Services;
 using COMPASS.Tools;
-using COMPASS.Windows;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Windows;
 
 namespace COMPASS.ViewModels.Import
 {
@@ -173,17 +171,8 @@ namespace COMPASS.ViewModels.Import
                     .Select(x => new FileTypeInfo(x.Key, true, x.Count())).ToList();
             }
 
-            //Show the wizard
-            if (Steps.Any())
-            {
-                ImportFolderWizard importFolderWindow = new(this)
-                {
-                    Owner = Application.Current.MainWindow
-                };
-
-                var dialogResult = importFolderWindow.ShowDialog();
-                if (dialogResult == false) return new();
-            }
+            // TODO Phase 3: show ImportFolderWizard (WPF) once ported to Avalonia. For now, proceed
+            // with defaults instead of prompting the user to adjust file types/subfolders.
 
             //filer toImport so it only contains files from checked subfolders
             if (CheckableFolders.Any())

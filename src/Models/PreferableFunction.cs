@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Windows.Media;
+using Avalonia.Media;
 
 namespace COMPASS.Models
 {
@@ -16,7 +16,7 @@ namespace COMPASS.Models
             Content = name;
             Function = func;
             ID = id;
-            BackgroundColor = (Color)ColorConverter.ConvertFromString("#16D68A")!;
+            BackgroundColor = Color.Parse("#16D68A");
         }
 
         //Implement ITag

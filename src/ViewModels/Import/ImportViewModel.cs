@@ -2,8 +2,6 @@
 using COMPASS.Models.Enums;
 using COMPASS.Services;
 using COMPASS.Tools;
-using COMPASS.Windows;
-using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -42,29 +40,18 @@ namespace COMPASS.ViewModels.Import
 
         public static List<string> ChooseFiles()
         {
-            OpenFileDialog openFileDialog = new()
-            {
-                AddExtension = false,
-                Multiselect = true
-            };
-
-            if (openFileDialog.ShowDialog() == false) return new();
-            return openFileDialog.FileNames.ToList();
+            // TODO Phase 2: replace with Avalonia's StorageProvider.OpenFilePickerAsync (AllowMultiple = true)
+            return new();
         }
 
         public static void ImportManual()
         {
-            CodexEditWindow editWindow = new(new CodexEditViewModel(null));
-            editWindow.ShowDialog();
-            editWindow.Topmost = true;
+            // TODO Phase 3: show CodexEditWindow (WPF) once ported to Avalonia
         }
 
         public static void ImportURL(ImportSource source)
         {
-            ImportURLViewModel importVM = new(source);
-            ImportURLWindow window = new(importVM);
-            importVM.Window = window;
-            window.Show();
+            // TODO Phase 3: show ImportURLWindow (WPF) once ported to Avalonia
         }
 
         public static async Task ImportFilesAsync(List<string> paths, CodexCollection? targetCollection = null)

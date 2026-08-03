@@ -1,5 +1,4 @@
 ﻿using Autofac;
-using AutoUpdaterDotNET;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using COMPASS.Interfaces;
@@ -11,20 +10,15 @@ using COMPASS.Models.Preferences;
 using COMPASS.Services;
 using COMPASS.Tools;
 using COMPASS.ViewModels.Import;
-using COMPASS.Windows;
-using Microsoft.Win32;
 using SharpCompress.Archives;
 using SharpCompress.Archives.Zip;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Data;
 
 namespace COMPASS.ViewModels
 {
@@ -145,19 +139,10 @@ namespace COMPASS.ViewModels
         });
 
         #region Auto import folders
-        public CollectionViewSource AutoImportFoldersViewSource
-        {
-            get
-            {
-                CollectionViewSource temp = new()
-                {
-                    Source = MainViewModel.CollectionVM.CurrentCollection.Info.AutoImportFolders,
-                    IsLiveSortingRequested = true,
-                };
-                temp.SortDescriptions.Add(new SortDescription("FullPath", ListSortDirection.Ascending));
-                return temp;
-            }
-        }
+        // TODO Phase 3: was a live-sorting CollectionViewSource (WPF). This is a point-in-time
+        // sorted snapshot instead; restore live sorting via an Avalonia-idiomatic approach if needed.
+        public IEnumerable<Folder> AutoImportFoldersViewSource
+            => MainViewModel.CollectionVM.CurrentCollection.Info.AutoImportFolders.OrderBy(f => f.FullPath);
 
         //Edit a folder from auto import
         private RelayCommand<Folder>? _removeAutoImportDirectoryCommand;
@@ -205,19 +190,10 @@ namespace COMPASS.ViewModels
             => _filetypePreferences
             ??= MainViewModel.CollectionVM.CurrentCollection.Info.FiletypePreferences.Select(x => new ObservableKeyValuePair<string, bool>(x)).ToList();
 
-        public CollectionViewSource BanishedPaths
-        {
-            get
-            {
-                CollectionViewSource temp = new()
-                {
-                    Source = MainViewModel.CollectionVM.CurrentCollection.Info.BanishedPaths,
-                    IsLiveSortingRequested = true,
-                };
-                temp.SortDescriptions.Add(new SortDescription());
-                return temp;
-            }
-        }
+        // TODO Phase 3: was a live-sorting CollectionViewSource (WPF). This is a point-in-time
+        // sorted snapshot instead; restore live sorting via an Avalonia-idiomatic approach if needed.
+        public IEnumerable<string> BanishedPaths
+            => MainViewModel.CollectionVM.CurrentCollection.Info.BanishedPaths.Order();
 
         //Remove a directory from auto import
         private RelayCommand<string>? _removeBanishedPathCommand;
@@ -228,19 +204,10 @@ namespace COMPASS.ViewModels
 
         #region Link Folders to Tag
 
-        public CollectionViewSource FolderTagPairs
-        {
-            get
-            {
-                CollectionViewSource temp = new()
-                {
-                    Source = MainViewModel.CollectionVM.CurrentCollection.Info.FolderTagPairs,
-                    IsLiveSortingRequested = true,
-                };
-                temp.SortDescriptions.Add(new SortDescription("Folder", ListSortDirection.Ascending));
-                return temp;
-            }
-        }
+        // TODO Phase 3: was a live-sorting CollectionViewSource (WPF). This is a point-in-time
+        // sorted snapshot instead; restore live sorting via an Avalonia-idiomatic approach if needed.
+        public IEnumerable<FolderTagPair> FolderTagPairs
+            => MainViewModel.CollectionVM.CurrentCollection.Info.FolderTagPairs.OrderBy(p => p.Folder);
         public List<Tag> AllTags => MainViewModel.CollectionVM.CurrentCollection.AllTags;
 
         //Remove a directory from auto import
@@ -338,7 +305,8 @@ namespace COMPASS.ViewModels
         private void ShowBrokenCodices()
         {
             MainViewModel.CollectionVM.FilterVM.AddFilter(new HasBrokenPathFilter());
-            Application.Current.MainWindow!.Activate();
+            // TODO Phase 3: activate the main window (WPF Application.Current.MainWindow) once
+            // there's an Avalonia equivalent wired up here
         }
 
         //Rename the refs
@@ -448,14 +416,10 @@ namespace COMPASS.ViewModels
         public RelayCommand ChangeDataPathCommand => _changeDataPathCommand ??= new(ChooseNewDataPath);
         private void ChooseNewDataPath()
         {
-            Ookii.Dialogs.Wpf.VistaFolderBrowserDialog folderBrowserDialog = new()
+            // TODO Phase 2: replace with Avalonia's StorageProvider.OpenFolderPickerAsync
+            var newPath = IOService.PickFolder();
+            if (newPath is not null)
             {
-                Description = "Choose a new data location",
-                //InitialDirectory = CompassDataPath
-            };
-            if (folderBrowserDialog.ShowDialog() == true)
-            {
-                string newPath = folderBrowserDialog.SelectedPath;
                 SetNewDataPath(newPath);
             }
         }
@@ -490,8 +454,9 @@ namespace COMPASS.ViewModels
             //If there is existing data, Give users choice between moving or copying
             if (Path.Exists(CompassDataPath))
             {
-                ChangeDataLocationWindow window = new(this);
-                window.ShowDialog();
+                // TODO Phase 3: show ChangeDataLocationWindow (WPF) to let the user choose
+                // move-vs-copy once ported to Avalonia. Defaulting to move for now.
+                ChangeToNewDataPath();
             }
             //If not, just change over
             else
@@ -566,7 +531,7 @@ namespace COMPASS.ViewModels
             var currentExecutablePath = Environment.ProcessPath;
             var args = Environment.GetCommandLineArgs();
             if (currentExecutablePath != null) Process.Start(currentExecutablePath, args);
-            Application.Current.Shutdown();
+            Environment.Exit(0);
         }
 
         private RelayCommand? _deleteDataCommand;
@@ -588,18 +553,13 @@ namespace COMPASS.ViewModels
         public static async Task<bool> CopyDataAsync(string sourceDir, string destDir)
         {
             ProgressViewModel progressVM = ProgressViewModel.GetInstance();
-            ProgressWindow progressWindow = new()
-            {
-                Owner = Application.Current.MainWindow,
-            };
+            // TODO Phase 3: show ProgressWindow (WPF) once ported to Avalonia
 
             var toCopy = Directory.GetFiles(sourceDir, "*.*", SearchOption.AllDirectories);
 
             progressVM.TotalAmount = toCopy.Length;
             progressVM.ResetCounter();
             progressVM.Text = "Copying Files";
-
-            progressWindow.Show();
 
             try
             {
@@ -654,31 +614,14 @@ namespace COMPASS.ViewModels
             Process.Start(startInfo);
         }
 
-        private LoadingWindow? _lw;
-
+        // TODO Phase 2/3: BackupLocalFiles/RestoreBackup used Microsoft.Win32's SaveFileDialog/
+        // OpenFileDialog plus a WPF LoadingWindow for progress. Re-implement with Avalonia's
+        // StorageProvider and an Avalonia progress window once those are ported.
         private AsyncRelayCommand? _backupLocalFilesCommand;
         public AsyncRelayCommand BackupLocalFilesCommand => _backupLocalFilesCommand ??= new(BackupLocalFiles);
         public async Task BackupLocalFiles()
         {
-            SaveFileDialog saveFileDialog = new()
-            {
-                Filter = "Zip file (*.zip)|*.zip"
-            };
-
-            if (saveFileDialog.ShowDialog() == true)
-            {
-                string targetPath = saveFileDialog.FileName;
-                _lw = new("Compressing to Zip File");
-                _lw.Show();
-
-                //save first
-                ApplyPreferences();
-                MainViewModel.CollectionVM.CurrentCollection.Save();
-
-                await Task.Run(() => CompressUserDataToZip(targetPath));
-
-                _lw.Close();
-            }
+            await Task.CompletedTask;
         }
 
         private void CompressUserDataToZip(string zipPath) =>
@@ -689,23 +632,7 @@ namespace COMPASS.ViewModels
         public AsyncRelayCommand RestoreBackupCommand => _restoreBackupCommand ??= new(RestoreBackup);
         public async Task RestoreBackup()
         {
-            OpenFileDialog openFileDialog = new()
-            {
-                Filter = "Zip file (*.zip)|*.zip"
-            };
-
-            if (openFileDialog.ShowDialog() == true)
-            {
-                string targetPath = openFileDialog.FileName;
-                _lw = new("Restoring Backup");
-                _lw.Show();
-
-                await Task.Run(() => ExtractZip(targetPath));
-
-                //restore collection that was open
-                MainViewModel.CollectionVM.CurrentCollection = new(_preferencesService.Preferences.UIState.StartupCollection);
-                _lw?.Close();
-            }
+            await Task.CompletedTask;
         }
 
         private void ExtractZip(string sourcePath)
@@ -742,13 +669,10 @@ namespace COMPASS.ViewModels
         #region Tab: About
         public string Version => "Version: " + Assembly.GetExecutingAssembly().GetName().Version?.ToString()[0..5];
 
+        // TODO Phase 2: Windows-only (AutoUpdater.NET). Linux uses Flatpak/Flathub for updates;
+        // macOS needs its own mechanism.
         private RelayCommand? _checkForUpdatesCommand;
-        public RelayCommand CheckForUpdatesCommand => _checkForUpdatesCommand ??= new(CheckForUpdates);
-        private void CheckForUpdates()
-        {
-            AutoUpdater.Mandatory = true;
-            AutoUpdater.Start();
-        }
+        public RelayCommand CheckForUpdatesCommand => _checkForUpdatesCommand ??= new(() => { });
         #endregion
     }
 }
