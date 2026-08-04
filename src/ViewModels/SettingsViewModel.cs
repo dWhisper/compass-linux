@@ -161,7 +161,7 @@ namespace COMPASS.ViewModels
         private AsyncRelayCommand? _pickAutoImportDirectoryCommand;
         public AsyncRelayCommand PickAutoImportDirectoryCommand => _pickAutoImportDirectoryCommand ??= new(PickAutoImportDirectory);
 
-        private async Task PickAutoImportDirectory() => await AddAutoImportDirectory(IOService.PickFolder());
+        private async Task PickAutoImportDirectory() => await AddAutoImportDirectory(await IOService.PickFolderAsync());
         private async Task AddAutoImportDirectory(string? dir)
         {
             if (!String.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
@@ -412,12 +412,11 @@ namespace COMPASS.ViewModels
 
         public string NewDataPath { get; set; } = "";
 
-        private RelayCommand? _changeDataPathCommand;
-        public RelayCommand ChangeDataPathCommand => _changeDataPathCommand ??= new(ChooseNewDataPath);
-        private void ChooseNewDataPath()
+        private AsyncRelayCommand? _changeDataPathCommand;
+        public AsyncRelayCommand ChangeDataPathCommand => _changeDataPathCommand ??= new(ChooseNewDataPath);
+        private async Task ChooseNewDataPath()
         {
-            // TODO Phase 2: replace with Avalonia's StorageProvider.OpenFolderPickerAsync
-            var newPath = IOService.PickFolder();
+            var newPath = await IOService.PickFolderAsync("Choose a new data location");
             if (newPath is not null)
             {
                 SetNewDataPath(newPath);
@@ -604,24 +603,24 @@ namespace COMPASS.ViewModels
 
         private RelayCommand? _browseLocalFilesCommand;
         public RelayCommand BrowseLocalFilesCommand => _browseLocalFilesCommand ??= new(BrowseLocalFiles);
-        public void BrowseLocalFiles()
-        {
-            ProcessStartInfo startInfo = new()
-            {
-                Arguments = CompassDataPath,
-                FileName = "explorer.exe"
-            };
-            Process.Start(startInfo);
-        }
+        public void BrowseLocalFiles() => IOService.ShowInExplorer(CompassDataPath);
 
-        // TODO Phase 2/3: BackupLocalFiles/RestoreBackup used Microsoft.Win32's SaveFileDialog/
-        // OpenFileDialog plus a WPF LoadingWindow for progress. Re-implement with Avalonia's
-        // StorageProvider and an Avalonia progress window once those are ported.
+        // TODO Phase 3: progress feedback used a WPF LoadingWindow; re-wire once ported to Avalonia.
         private AsyncRelayCommand? _backupLocalFilesCommand;
         public AsyncRelayCommand BackupLocalFilesCommand => _backupLocalFilesCommand ??= new(BackupLocalFiles);
         public async Task BackupLocalFiles()
         {
-            await Task.CompletedTask;
+            var targetPath = await IOService.PickSaveFileAsync(
+                title: "Choose where to save the backup",
+                suggestedFileName: "COMPASS_Backup.zip",
+                fileTypes: ("Zip file", ["*.zip"]));
+            if (targetPath is null) return;
+
+            //save first
+            ApplyPreferences();
+            MainViewModel.CollectionVM.CurrentCollection.Save();
+
+            await Task.Run(() => CompressUserDataToZip(targetPath));
         }
 
         private void CompressUserDataToZip(string zipPath) =>
@@ -632,7 +631,13 @@ namespace COMPASS.ViewModels
         public AsyncRelayCommand RestoreBackupCommand => _restoreBackupCommand ??= new(RestoreBackup);
         public async Task RestoreBackup()
         {
-            await Task.CompletedTask;
+            var targetPath = await IOService.PickFileAsync("Choose a backup to restore", ("Zip file", ["*.zip"]));
+            if (targetPath is null) return;
+
+            await Task.Run(() => ExtractZip(targetPath));
+
+            //restore collection that was open
+            MainViewModel.CollectionVM.CurrentCollection = new(_preferencesService.Preferences.UIState.StartupCollection);
         }
 
         private void ExtractZip(string sourcePath)

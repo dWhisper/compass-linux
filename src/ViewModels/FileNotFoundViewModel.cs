@@ -5,6 +5,7 @@ using COMPASS.Tools;
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace COMPASS.ViewModels
 {
@@ -19,12 +20,11 @@ namespace COMPASS.ViewModels
 
         private Codex _codex;
 
-        private RelayCommand? _findFileCommand;
-        public RelayCommand FindFileCommand => _findFileCommand ??= new(FindFile);
-        public void FindFile()
+        private AsyncRelayCommand? _findFileCommand;
+        public AsyncRelayCommand FindFileCommand => _findFileCommand ??= new(FindFile);
+        public async Task FindFile()
         {
-            // TODO Phase 2: replace with Avalonia's StorageProvider.OpenFilePickerAsync
-            string? newFilePath = null;
+            string? newFilePath = await IOService.PickFileAsync("Locate the file");
 
             if (newFilePath is not null)
             {

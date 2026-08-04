@@ -35,11 +35,17 @@ namespace COMPASS
         {
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
-                desktop.MainWindow = new MainWindow();
+                var mainWindow = new MainWindow();
+                desktop.MainWindow = mainWindow;
+                MainWindow = mainWindow;
             }
 
             base.OnFrameworkInitializationCompleted();
         }
+
+        // Lets static services (e.g. IOService's StorageProvider-based pickers) reach a TopLevel
+        // without every ViewModel needing a Window reference passed through.
+        public static Avalonia.Controls.Window? MainWindow { get; private set; }
 
         private static IContainer? _container;
 

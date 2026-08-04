@@ -25,7 +25,7 @@ namespace COMPASS.ViewModels
             _currentLayout = LayoutViewModel.GetLayout();
             LeftDockVM = new(this);
             CodexInfoVM = new(this);
-            // TODO Phase 2/3: re-wire SettingsViewModel once it's ported off WPF
+            SettingsViewModel.GetInstance().MVM = this;
 
             //Update stuff
             WebDriverService.InitWebdriver();
@@ -120,9 +120,7 @@ namespace COMPASS.ViewModels
         }
 
         //check updates
-        // TODO Phase 3: re-wire once SettingsViewModel is ported to Avalonia
-        private RelayCommand? _checkForUpdatesCommand;
-        public RelayCommand CheckForUpdatesCommand => _checkForUpdatesCommand ??= new(() => { });
+        public RelayCommand CheckForUpdatesCommand => SettingsViewModel.GetInstance().CheckForUpdatesCommand;
 
         private RelayCommand? _navigateToLinkTree;
         public RelayCommand NavigateToLinkTree => _navigateToLinkTree ??= new(()

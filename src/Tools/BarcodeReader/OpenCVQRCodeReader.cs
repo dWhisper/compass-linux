@@ -1,5 +1,4 @@
 ﻿using OpenCvSharp;
-using OpenCvSharp.Extensions;
 using System;
 using ZXing.Common;
 
@@ -154,12 +153,14 @@ namespace COMPASS.Tools.BarcodeReader
             var roi = barcodeWithWhiteSpace[drawingRect];
             barcode.CopyTo(roi);
 
-            return DecodeBarcodeText(barcodeWithWhiteSpace.ToBitmap());
+            Cv2.ImEncode(".png", barcodeWithWhiteSpace, out var pngBytes);
+            using var skBitmap = SkiaSharp.SKBitmap.Decode(pngBytes);
+            return DecodeBarcodeText(skBitmap);
         }
 
-        private string DecodeBarcodeText(System.Drawing.Bitmap barcodeBitmap)
+        private string DecodeBarcodeText(SkiaSharp.SKBitmap barcodeBitmap)
         {
-            var reader = new ZXing.Windows.Compatibility.BarcodeReader()
+            var reader = new ZXing.SkiaSharp.BarcodeReader()
             {
                 AutoRotate = true,
                 Options = new DecodingOptions

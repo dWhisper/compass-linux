@@ -46,7 +46,7 @@ namespace COMPASS.ViewModels.Import
             //if no files are given to import, don't
             if (_manuallyTriggered && RecursiveDirectories.Count + NonRecursiveDirectories.Count + ExistingFolders.Count + Files.Count == 0)
             {
-                bool success = LetUserSelectFolders();
+                bool success = await LetUserSelectFolders();
                 if (!success) return;
             }
 
@@ -69,11 +69,11 @@ namespace COMPASS.ViewModels.Import
         /// and stores them in RecursiveDirectories
         /// </summary>
         /// <returns> A bool indicating whether the user successfully chose a set of folders </returns>
-        private bool LetUserSelectFolders()
+        private async Task<bool> LetUserSelectFolders()
         {
-            bool success = IOService.TryPickFolders(out string[] selectedPaths);
+            string[] selectedPaths = await IOService.PickFoldersAsync();
             RecursiveDirectories = selectedPaths.ToList();
-            return success;
+            return selectedPaths.Length > 0;
         }
 
         /// <summary>

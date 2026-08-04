@@ -395,20 +395,34 @@ namespace COMPASS.ViewModels
             }
         }
 
-        // TODO Phase 3: Export/ExportTags/ImportSatchelAsync depend on ExportCollectionViewModel/
+        // TODO Phase 3: Export/ImportSatchelAsync depend on ExportCollectionViewModel/
         // ImportCollectionViewModel (CollectionViewSource-based, parked) and their WPF wizard
-        // windows, plus Microsoft.Win32's SaveFileDialog. Re-wire once those are ported to Avalonia
-        // and IOService gets an Avalonia StorageProvider-based save-file picker.
+        // windows. Re-wire once those are ported to Avalonia.
         private RelayCommand? _exportCommand;
         public RelayCommand ExportCommand => _exportCommand ??= new(Export);
         public void Export()
         {
         }
 
-        private RelayCommand? _exportTagsCommand;
-        public RelayCommand ExportTagsCommand => _exportTagsCommand ??= new(ExportTags);
-        public void ExportTags()
+        private AsyncRelayCommand? _exportTagsCommand;
+        public AsyncRelayCommand ExportTagsCommand => _exportTagsCommand ??= new(ExportTags);
+        public async Task ExportTags()
         {
+            var targetPath = await IOService.PickSaveFileAsync(
+                title: "Choose where to save the exported tags",
+                suggestedFileName: $"{CurrentCollection.DirectoryName}_Tags{Constants.SatchelExtension}",
+                fileTypes: ("COMPASS Satchel File", [$"*{Constants.SatchelExtension}"]));
+            if (targetPath is null) return;
+
+            //make sure to save first
+            CurrentCollection.SaveTags();
+
+            using var archive = ZipArchive.Create();
+            archive.AddEntry(Constants.TagsFileName, CurrentCollection.TagsDataFilePath);
+
+            //Export
+            archive.SaveTo(targetPath, CompressionType.None);
+            Logger.Info($"Exported Tags from {CurrentCollection.DirectoryName} to {targetPath}");
         }
 
         //Import Collection

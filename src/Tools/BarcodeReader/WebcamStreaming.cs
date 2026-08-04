@@ -1,18 +1,19 @@
-﻿using OpenCvSharp;
-using OpenCvSharp.Extensions;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using OpenCvSharp;
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Controls;
 
 namespace COMPASS.Tools.BarcodeReader
 {
     // based on https://github.com/FrancescoBonizzi/WebcamControl-WPF-With-OpenCV
     public sealed class WebcamStreaming : IDisposable
     {
-        private System.Drawing.Bitmap? _lastFrame;
+        private byte[]? _lastFramePng;
         private Task? _previewTask;
 
         private CancellationTokenSource? _cancellationTokenSource;
@@ -52,7 +53,7 @@ namespace COMPASS.Tools.BarcodeReader
             {
                 try
                 {
-                    // Creation and disposal of this object should be done in the same thread 
+                    // Creation and disposal of this object should be done in the same thread
                     // because if not it throws disconnectedContext exception
                     var videoCapture = new VideoCapture();
 
@@ -93,14 +94,14 @@ namespace COMPASS.Tools.BarcodeReader
                                 // Releases the lock on first not empty frame
                                 initializationSemaphore?.Release();
 
-                                _lastFrame = FlipHorizontally
-                                    ? BitmapConverter.ToBitmap(frame.Flip(FlipMode.Y))
-                                    : BitmapConverter.ToBitmap(frame);
+                                using var frameToEncode = FlipHorizontally ? frame.Flip(FlipMode.Y) : frame;
+                                Cv2.ImEncode(".png", frameToEncode, out var pngBytes);
+                                _lastFramePng = pngBytes;
 
-                                var lastFrameBitmapImage = _lastFrame.ToBitmapSource();
-                                lastFrameBitmapImage.Freeze();
-                                _imageControlForRendering.Dispatcher.Invoke(
-                                    () => _imageControlForRendering.Source = lastFrameBitmapImage);
+                                using var stream = new MemoryStream(pngBytes);
+                                var lastFrameBitmap = new Bitmap(stream);
+                                Dispatcher.UIThread.Post(
+                                    () => _imageControlForRendering.Source = lastFrameBitmap);
                             }
 
                             // 30 FPS
@@ -140,25 +141,16 @@ namespace COMPASS.Tools.BarcodeReader
             {
                 _cancellationTokenSource?.Cancel();
 
-                // Wait for it, to avoid conflicts with read/write of _lastFrame
+                // Wait for it, to avoid conflicts with read/write of _lastFramePng
                 await _previewTask;
             }
 
-            if (_lastFrame != null)
-            {
-                using var stream = new MemoryStream();
-                LastPngFrame = stream.ToArray();
-            }
-            else
-            {
-                LastPngFrame = null;
-            }
+            LastPngFrame = _lastFramePng;
         }
 
         public void Dispose()
         {
             _cancellationTokenSource?.Cancel();
-            _lastFrame?.Dispose();
         }
     }
 }

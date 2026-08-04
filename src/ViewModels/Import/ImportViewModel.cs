@@ -18,7 +18,7 @@ namespace COMPASS.ViewModels.Import
             switch (source)
             {
                 case ImportSource.File:
-                    pathsToImport = ChooseFiles();
+                    pathsToImport = await ChooseFiles();
                     await ImportFilesAsync(pathsToImport, targetCollection);
                     break;
                 case ImportSource.Folder:
@@ -38,10 +38,10 @@ namespace COMPASS.ViewModels.Import
             }
         }
 
-        public static List<string> ChooseFiles()
+        public static async Task<List<string>> ChooseFiles()
         {
-            // TODO Phase 2: replace with Avalonia's StorageProvider.OpenFilePickerAsync (AllowMultiple = true)
-            return new();
+            var paths = await IOService.PickFilesAsync("Choose files to import");
+            return paths.ToList();
         }
 
         public static void ImportManual()

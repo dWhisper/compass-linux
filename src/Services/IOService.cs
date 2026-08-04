@@ -214,43 +214,119 @@ namespace COMPASS.Services
                 throw new ArgumentException("path does not exist");
             }
 
-            ProcessStartInfo startInfo = new()
-            {
-                Arguments = path,
-                FileName = "explorer.exe"
-            };
+            ProcessStartInfo startInfo = OperatingSystem.IsWindows()
+                ? new ProcessStartInfo { FileName = "explorer.exe", Arguments = path }
+                : OperatingSystem.IsMacOS()
+                    ? new ProcessStartInfo { FileName = "open", Arguments = path }
+                    : new ProcessStartInfo { FileName = "xdg-open", Arguments = path };
+
             Process.Start(startInfo);
         }
+
+        private static Avalonia.Platform.Storage.IStorageProvider? StorageProvider => App.MainWindow?.StorageProvider;
 
         /// <summary>
         /// Allow the user to select a single folder using a dialog
         /// </summary>
         /// <returns> the selected path, null if canceled/failed / whatever </returns>
-        public static string? PickFolder()
+        public static async Task<string?> PickFolderAsync(string? title = null)
         {
-            // TODO Phase 2: replace with Avalonia's StorageProvider.OpenFolderPickerAsync (needs a
-            // TopLevel/Window reference, so this becomes async - update callers accordingly).
-            return null;
+            if (StorageProvider is null) return null;
+
+            var folders = await StorageProvider.OpenFolderPickerAsync(new Avalonia.Platform.Storage.FolderPickerOpenOptions
+            {
+                Title = title,
+                AllowMultiple = false
+            });
+
+            return folders.Count > 0 ? folders[0].Path.LocalPath : null;
         }
 
         /// <summary>
         /// Allow the user to select multiple folders using a dialog
         /// </summary>
-        /// <param name="selectedPaths"> the selected Paths </param>
-        /// <returns> Ilist with selected paths, empty list if canceled/failed / whatever </returns>
-        public static bool TryPickFolders(out string[] selectedPaths)
+        /// <returns> the selected paths, empty array if canceled/failed / whatever </returns>
+        public static async Task<string[]> PickFoldersAsync(string? title = null)
         {
-            // TODO Phase 2: replace with Avalonia's StorageProvider.OpenFolderPickerAsync (AllowMultiple = true)
-            selectedPaths = [];
-            return false;
+            if (StorageProvider is null) return [];
+
+            var folders = await StorageProvider.OpenFolderPickerAsync(new Avalonia.Platform.Storage.FolderPickerOpenOptions
+            {
+                Title = title,
+                AllowMultiple = true
+            });
+
+            return folders.Select(f => f.Path.LocalPath).ToArray();
+        }
+
+        /// <summary>
+        /// Allow the user to select a single file using a dialog
+        /// </summary>
+        /// <returns> the selected path, null if canceled/failed / whatever </returns>
+        public static async Task<string?> PickFileAsync(string? title = null, params (string Name, string[] Patterns)[] fileTypes)
+        {
+            if (StorageProvider is null) return null;
+
+            var files = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+            {
+                Title = title,
+                AllowMultiple = false,
+                FileTypeFilter = ToFilePickerFileTypes(fileTypes)
+            });
+
+            return files.Count > 0 ? files[0].Path.LocalPath : null;
+        }
+
+        /// <summary>
+        /// Allow the user to select multiple files using a dialog
+        /// </summary>
+        /// <returns> the selected paths, empty array if canceled/failed / whatever </returns>
+        public static async Task<string[]> PickFilesAsync(string? title = null, params (string Name, string[] Patterns)[] fileTypes)
+        {
+            if (StorageProvider is null) return [];
+
+            var files = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+            {
+                Title = title,
+                AllowMultiple = true,
+                FileTypeFilter = ToFilePickerFileTypes(fileTypes)
+            });
+
+            return files.Select(f => f.Path.LocalPath).ToArray();
+        }
+
+        /// <summary>
+        /// Ask the user for a destination path to save a file to
+        /// </summary>
+        /// <returns> the chosen path, null if canceled/failed / whatever </returns>
+        public static async Task<string?> PickSaveFileAsync(string? title = null, string? suggestedFileName = null, params (string Name, string[] Patterns)[] fileTypes)
+        {
+            if (StorageProvider is null) return null;
+
+            var file = await StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
+            {
+                Title = title,
+                SuggestedFileName = suggestedFileName,
+                FileTypeChoices = ToFilePickerFileTypes(fileTypes)
+            });
+
+            return file?.Path.LocalPath;
+        }
+
+        private static List<Avalonia.Platform.Storage.FilePickerFileType>? ToFilePickerFileTypes(params (string Name, string[] Patterns)[] fileTypes)
+        {
+            if (fileTypes.Length == 0) return null;
+            return fileTypes
+                .Select(ft => new Avalonia.Platform.Storage.FilePickerFileType(ft.Name) { Patterns = ft.Patterns })
+                .ToList();
         }
 
         public static async Task<CodexCollection?> OpenSatchel(string? path = null)
         {
             if (path == null)
             {
-                // TODO Phase 2: replace with Avalonia's StorageProvider.OpenFilePickerAsync
-                return null;
+                path = await PickFileAsync("Choose a COMPASS Satchel file to import", ("COMPASS Satchel File", [$"*{Constants.SatchelExtension}"]));
+                if (path == null) return null;
             }
 
             var windowedNotificationService = App.Container.ResolveKeyed<INotificationService>(NotificationDisplayType.Windowed);
@@ -342,28 +418,17 @@ namespace COMPASS.Services
         /// If the exsting codex path is inaccessable for any reason, prompt the user to pick another one
         /// </summary>
         /// <returns></returns>
+        // TODO Phase 3: this is called from CollectionViewModel's constructor when creating the
+        // user data folder fails (rare - typically a permissions issue), looping synchronously
+        // until a valid folder is picked. Avalonia's picker is async, and a constructor can't be,
+        // so this needs CollectionViewModel to move to an async factory/init method to properly
+        // re-wire the retry loop without risking a UI-thread deadlock. For now, just log it.
         public static void AskNewCodexFilePath(string msg)
         {
             var windowedNotificationService = App.Container.ResolveKeyed<INotificationService>(NotificationDisplayType.Windowed);
-
             Notification pickNewPath = new("Pick a location to save your data", msg, Severity.Warning);
-            pickNewPath.ConfirmText = "Continue";
             windowedNotificationService.Show(pickNewPath);
-
-            bool success = false;
-            while (!success)
-            {
-                string? newPath = PickFolder();
-                if (!string.IsNullOrWhiteSpace(newPath) && Path.Exists(newPath))
-                {
-                    success = SettingsViewModel.GetInstance().SetNewDataPath(newPath);
-                }
-                else
-                {
-                    Notification notValid = new("Invalid path", $"{newPath} is not a valid path, please try again", Severity.Warning);
-                    windowedNotificationService.Show(notValid);
-                }
-            }
+            Logger.Error(msg, new InvalidOperationException("Could not create user data folder"));
         }
         #endregion
 
